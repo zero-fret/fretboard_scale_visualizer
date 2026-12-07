@@ -4,6 +4,7 @@ A lightweight, dependency-free guitar fretboard reference that plots any scale o
 
 ![Status](https://img.shields.io/badge/status-working-brightgreen)
 ![Dependencies](https://img.shields.io/badge/dependencies-none-lightgrey)
+![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)
 
 ## Features
 
@@ -67,6 +68,7 @@ No installation required. Either:
 ```
 fretboard_scale_visualizer/
 ├── fretboard_scale_visualizer.html   # Entire app: markup, styles, and JavaScript
+├── LICENSE                            # GNU General Public License v3.0
 └── README.md
 ```
 
@@ -80,4 +82,4 @@ fretboard_scale_visualizer/
 
 ## License
 
-This project currently ships without a license file. Add a `LICENSE` before publishing publicly.
+Distributed under the **GNU General Public License v3.0** (GPL-3.0). See [`LICENSE`](LICENSE) for the full text. In short, anyone may copy, modify, and redistribute this software, but derivative works must also be released under the GPL-3.0.
