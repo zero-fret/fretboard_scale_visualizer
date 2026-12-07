@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fretboard Scale Visualizer</title>
+<style>
+  :root{
+    --bg:#14161a;
+    --panel:#1e2127;
+    --panel-border:#2e333c;
+    --text:#e8eaee;
+    --muted:#9aa1ad;
+    --root:#e53935;
+    --tone:#1e88e5;
+    --cream:#d8c9a3;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html,body{height:100%;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;
+    padding:20px 24px 40px;
+  }
+  header{margin-bottom:18px;}
+  header h1{font-size:22px;letter-spacing:.3px;}
+  header p{color:var(--muted);font-size:13px;margin-top:4px;}
+
+  .controls{
+    display:grid;
+    grid-template-columns:210px 270px 1fr;
+    gap:16px;
+    align-items:start;
+  }
+  .panel{
+    background:var(--panel);
+    border:1px solid var(--panel-border);
+    border-radius:12px;
+    padding:14px;
+  }
+  .panel h2{
+    font-size:12px;text-transform:uppercase;letter-spacing:1.2px;
+    color:var(--muted);margin-bottom:10px;font-weight:600;
+  }
+  .scroll-list{
+    max-height:288px;overflow-y:auto;
+    display:flex;flex-direction:column;gap:4px;padding:2px;
+    scrollbar-width:thin;scrollbar-color:#3a414c transparent;
+  }
+  .scroll-list::-webkit-scrollbar{width:8px;}
+  .scroll-list::-webkit-scrollbar-thumb{background:#3a414c;border-radius:8px;}
+  .item{
+    text-align:left;background:#262a31;border:1px solid #333842;color:var(--text);
+    border-radius:8px;padding:8px 12px;cursor:pointer;font-size:14px;
+    transition:background .12s ease,border-color .12s ease;
+  }
+  .item:hover{background:#313640;}
+  .item.active{background:#3d4757;border-color:#5b6b82;color:#fff;}
+
+  .options label{display:block;font-size:13px;color:var(--muted);margin-bottom:12px;}
+  .options select{
+    width:100%;margin-top:6px;background:#262a31;color:var(--text);
+    border:1px solid #333842;border-radius:8px;padding:8px 10px;font-size:14px;
+  }
+  .legend{display:flex;gap:18px;flex-wrap:wrap;margin-bottom:14px;font-size:13px;}
+  .legend .swatch{
+    display:inline-flex;align-items:center;gap:8px;color:var(--muted);
+  }
+  .dot-chip{width:16px;height:16px;border-radius:50%;display:inline-block;border:2px solid rgba(255,255,255,.85);}
+  .dot-chip.root{background:var(--root);}
+  .dot-chip.scale{background:var(--tone);}
+
+  #summary{font-size:13px;line-height:1.7;}
+  #summary .title{font-size:16px;font-weight:700;margin-bottom:6px;}
+  #summary .formula{color:var(--muted);margin-bottom:8px;}
+  .chips{display:flex;gap:6px;flex-wrap:wrap;}
+  .chip{
+    background:#262a31;border:1px solid #333842;border-radius:7px;
+    padding:4px 10px;font-size:13px;
+  }
+  .chip.root-chip{background:#4a2222;border-color:#7a3535;color:#ffb4b0;}
+
+  .board-wrap{display:flex;gap:10px;margin-top:20px;}
+  .gutter{width:52px;flex:none;}
+  .gutter .spacer{height:34px;}
+  .gutter .srow{
+    height:58px;display:flex;align-items:center;justify-content:center;
+    font-weight:700;color:#cfd3da;font-size:14px;
+  }
+  .scroll{overflow-x:auto;flex:1;scrollbar-width:thin;scrollbar-color:#3a414c transparent;}
+  .scroll::-webkit-scrollbar{height:8px;}
+  .scroll::-webkit-scrollbar-thumb{background:#3a414c;border-radius:8px;}
+  .inner{position:relative;}
+
+  .num-row{position:relative;height:34px;}
+  .num{
+    position:absolute;top:50%;transform:translate(-50%,-50%);
+    font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;
+  }
+  .board{
+    position:relative;border-radius:6px;overflow:hidden;
+    background:linear-gradient(180deg,#3a2a1d 0%,#2a1e14 50%,#33251a 100%);
+    border-top:2px solid var(--cream);border-bottom:2px solid var(--cream);
+  }
+  .string{position:absolute;left:0;right:0;background:#c9ccd2;opacity:.8;}
+  .fret{position:absolute;top:0;bottom:0;width:2px;background:#c9ccd2;box-shadow:1px 0 2px rgba(0,0,0,.45);}
+  .nut{position:absolute;top:0;bottom:0;width:6px;background:#e8e2d0;left:0;}
+  .inlay{
+    position:absolute;width:10px;height:10px;border-radius:50%;
+    background:#e9e2cf;opacity:.55;transform:translate(-50%,-50%);
+  }
+  .dot{
+    position:absolute;width:32px;height:32px;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    font-size:12px;font-weight:700;color:#fff;
+    border:2px solid rgba(255,255,255,.85);
+    box-shadow:0 2px 6px rgba(0,0,0,.5);
+    transform:translate(-50%,-50%);
+  }
+  .dot.root{background:var(--root);}
+  .dot.scale{background:var(--tone);}
+  .dot span{pointer-events:none;}
+  .body-cap{position:absolute;top:0;bottom:0;width:26px;right:0;background:linear-gradient(90deg,#241a11,#171009);}
+
+  @media (max-width:960px){
+    .controls{grid-template-columns:1fr;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Fretboard Scale Visualizer</h1>
+  <p>Standard tuning (E A D G B E) · root notes in red, scale tones in blue</p>
+</header>
+
+<section class="controls">
+  <div class="panel">
+    <h2>Root Note</h2>
+    <div id="noteList" class="scroll-list"></div>
+  </div>
+  <div class="panel">
+    <h2>Scale / Mode</h2>
+    <div id="scaleList" class="scroll-list"></div>
+  </div>
+  <div class="panel options">
+    <h2>Options</h2>
+    <label>Dot labels
+      <select id="labelMode">
+        <option value="notes">Note names</option>
+        <option value="degrees">Scale degrees</option>
+        <option value="off">Off</option>
+      </select>
+    </label>
+    <div class="legend">
+      <span class="swatch"><span class="dot-chip root"></span> Root note</span>
+      <span class="swatch"><span class="dot-chip scale"></span> Scale tone</span>
+    </div>
+    <div id="summary"></div>
+  </div>
+</section>
+
+<section class="board-wrap">
+  <div class="gutter" id="gutter"></div>
+  <div class="scroll" id="scroll">
+    <div class="inner" id="inner">
+      <div class="num-row" id="numRow"></div>
+      <div class="board" id="board"></div>
+    </div>
+  </div>
+</section>
+
+<script>
+/* ============================== Data ============================== */
+const NOTES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+
+const SCALES = [
+  ['Major (Ionian)',       [0,2,4,5,7,9,11]],
+  ['Minor (Aeolian)',      [0,2,3,5,7,8,10]],
+  ['Major Pentatonic',     [0,2,4,7,9]],
+  ['Minor Pentatonic',     [0,3,5,7,10]],
+  ['Dorian',               [0,2,3,5,7,9,10]],
+  ['Phrygian',             [0,1,3,5,7,8,10]],
+  ['Lydian',               [0,2,4,6,7,9,11]],
+  ['Mixolydian',           [0,2,4,5,7,9,10]],
+  ['Locrian',               [0,1,3,5,6,8,10]],
+  ['Harmonic Minor',       [0,2,3,5,7,8,11]],
+  ['Melodic Minor',        [0,2,3,5,7,9,11]],
+  ['Blues',                [0,3,5,6,7,10]],
+  ['Phrygian Dominant',    [0,1,3,5,7,8,10]],
+  ['Whole Tone',           [0,2,4,6,8,10]]
+];
+
+/* Strings listed low → high (E A D G B e); rendered top → bottom reversed */
+const STRINGS = [
+  {name:'E', base:4,  gauge:3.0},
+  {name:'A', base:9,  gauge:2.6},
+  {name:'D', base:2,  gauge:2.2},
+  {name:'G', base:7,  gauge:1.8},
+  {name:'B', base:11, gauge:1.5},
+  {name:'e', base:4,  gauge:1.2}
+];
+const BOARD_STRINGS = [...STRINGS].reverse();
+
+const DEG = ['1','b2','2','b3','3','4','b5','5','b6','6','b7','7'];
+const MARKERS = [3,5,7,9,12,15,17,19,21,24];
+const DOUBLE_MARKERS = new Set([12,24]);
+
+/* ============================ Layout ============================== */
+const FRET_COUNT = 24;
+const ROW_H = 58;
+const NUT = 78;
+const SCALE_LEN = 1500;
+const BODY_CAP = 26;
+const BOARD_W = NUT + SCALE_LEN + BODY_CAP;
+const BOARD_H = ROW_H * STRINGS.length;
+
+const state = { root:'A', scale:'Minor Pentatonic', label:'notes' };
+
+function fretX(f){
+  if (f === 0) return NUT;
+  return NUT + SCALE_LEN * (1 - Math.pow(2, -f / 12));
+}
+function centerX(f){
+  return f === 0 ? NUT / 2 : (fretX(f - 1) + fretX(f)) / 2;
+}
+function centerY(i){ return ROW_H * i + ROW_H / 2; }
+
+/* ============================ Render ============================= */
+function currentScale(){
+  return SCALES.find(([name]) => name === state.scale);
+}
+
+function buildLists(){
+  const noteList = document.getElementById('noteList');
+  noteList.innerHTML = '';
+  NOTES.forEach(n => {
+    const b = document.createElement('button');
+    b.className = 'item' + (n === state.root ? ' active' : '');
+    b.textContent = n;
+    b.onclick = () => { state.root = n; renderAll(); };
+    noteList.appendChild(b);
+  });
+
+  const scaleList = document.getElementById('scaleList');
+  scaleList.innerHTML = '';
+  SCALES.forEach(([name]) => {
+    const b = document.createElement('button');
+    b.className = 'item' + (name === state.scale ? ' active' : '');
+    b.textContent = name;
+    b.onclick = () => { state.scale = name; renderAll(); };
+    scaleList.appendChild(b);
+  });
+}
+
+function renderSummary(){
+  const rootSt = NOTES.indexOf(state.root);
+  const [name, ivs] = currentScale();
+  const notes = ivs.map(iv => NOTES[(rootSt + iv) % 12]);
+  const formula = ivs.map(iv => DEG[iv]).join(' · ');
+
+  const summary = document.getElementById('summary');
+  summary.innerHTML =
+    '<div class="title">' + state.root + ' ' + name + '</div>' +
+    '<div class="formula">Intervals: ' + formula + '</div>' +
+    '<div class="chips">' +
+      notes.map((n, i) =>
+        '<span class="chip' + (i === 0 ? ' root-chip' : '') + '">' + n + '</span>'
+      ).join('') +
+    '</div>';
+}
+
+function renderGutter(){
+  const gutter = document.getElementById('gutter');
+  gutter.innerHTML = '<div class="spacer"></div>' +
+    BOARD_STRINGS.map(s => '<div class="srow">' + s.name + '</div>').join('');
+}
+
+function renderBoard(){
+  const rootSt = NOTES.indexOf(state.root);
+  const [name, ivs] = currentScale();
+  const ivSet = new Set(ivs);
+
+  const inner = document.getElementById('inner');
+  inner.style.width = BOARD_W + 'px';
+
+  /* Fret numbers 0–24 */
+  const numRow = document.getElementById('numRow');
+  numRow.innerHTML = '';
+  for (let f = 0; f <= FRET_COUNT; f++){
+    const n = document.createElement('span');
+    n.className = 'num';
+    n.style.left = centerX(f) + 'px';
+    n.textContent = f;
+    numRow.appendChild(n);
+  }
+
+  const board = document.getElementById('board');
+  board.style.height = BOARD_H + 'px';
+  board.innerHTML = '';
+
+  /* Strings (low E thicker → high e thinner) */
+  BOARD_STRINGS.forEach((s, i) => {
+    const line = document.createElement('div');
+    line.className = 'string';
+    line.style.top = (centerY(i) - 1) + 'px';
+    line.style.height = s.gauge + 'px';
+    board.appendChild(line);
+  });
+
+  /* Nut + frets */
+  const nut = document.createElement('div');
+  nut.className = 'nut';
+  nut.style.left = (NUT - 3) + 'px';
+  board.appendChild(nut);
+
+  for (let f = 1; f <= FRET_COUNT; f++){
+    const bar = document.createElement('div');
+    bar.className = 'fret';
+    bar.style.left = (fretX(f) - 1) + 'px';
+    board.appendChild(bar);
+  }
+
+  /* Fretboard marker inlays (double at 12 / 24) */
+  MARKERS.forEach(f => {
+    const x = centerX(f);
+    const y = ROW_H * 2; /* between B and G strings */
+    if (DOUBLE_MARKERS.has(f)){
+      [-15, 15].forEach(dy => {
+        const m = document.createElement('div');
+        m.className = 'inlay';
+        m.style.left = x + 'px';
+        m.style.top = (y + dy) + 'px';
+        board.appendChild(m);
+      });
+    } else {
+      const m = document.createElement('div');
+      m.className = 'inlay';
+      m.style.left = x + 'px';
+      m.style.top = y + 'px';
+      board.appendChild(m);
+    }
+  });
+
+  /* Body cap at the heel side */
+  const cap = document.createElement('div');
+  cap.className = 'body-cap';
+  board.appendChild(cap);
+
+  /* Notes on the board */
+  BOARD_STRINGS.forEach((s, i) => {
+    for (let f = 0; f <= FRET_COUNT; f++){
+      const noteSt = (s.base + f) % 12;
+      const rel = (noteSt - rootSt + 12) % 12;
+      if (!ivSet.has(rel)) continue;
+
+      const noteName = NOTES[noteSt];
+      const isRoot = rel === 0;
+      let label = '';
+      if (state.label === 'notes') label = noteName;
+      else if (state.label === 'degrees') label = isRoot ? 'R' : String(ivs.indexOf(rel) + 1);
+
+      const dot = document.createElement('div');
+      dot.className = 'dot ' + (isRoot ? 'root' : 'scale');
+      dot.style.left = centerX(f) + 'px';
+      dot.style.top = centerY(i) + 'px';
+      dot.title = noteName + ' · ' + name + (isRoot ? ' · root' : ' · degree ' + DEG[rel]);
+      dot.innerHTML = '<span>' + label + '</span>';
+      board.appendChild(dot);
+    }
+  });
+}
+
+function renderAll(){
+  buildLists();
+  renderSummary();
+  renderGutter();
+  renderBoard();
+}
+
+document.getElementById('labelMode').addEventListener('change', e => {
+  state.label = e.target.value;
+  renderBoard();
+});
+
+renderAll();
+</script>
+</body>
+</html>
